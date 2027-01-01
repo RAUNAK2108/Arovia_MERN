@@ -1,0 +1,1 @@
+import {LockKeyhole} from 'lucide-react';export default function Placeholder({title,description}:{title:string;description:string}){return <div className="page center"><div className="locked-card"><LockKeyhole/><span className="section-kicker">BACKEND CONNECTION REQUIRED</span><h1>{title}</h1><p>{description}</p><b>No fabricated data is shown.</b></div></div>}

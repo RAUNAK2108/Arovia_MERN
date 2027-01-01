@@ -1,0 +1,111 @@
+
+version: '3.8'
+
+services:
+  mongo-keyfile-init:
+    image: alpine:3.20
+    restart: "no"
+    volumes:
+      - ./mongo-keyfile-fixed:/input/mongo-keyfile:ro
+      - mongo_keyfile:/keydir
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - "cp /input/mongo-keyfile /keydir/keyfile && chown 999:999 /keydir/keyfile && chmod 400 /keydir/keyfile && echo 'MongoDB key file initialized'"
+
+  mongodb:
+    image: mongo:7
+    command: ["--replSet", "rs0", "--bind_ip_all", "--keyFile", "/etc/mongo-keyfile/keyfile"]
+    depends_on:
+      mongo-keyfile-init:
+        condition: service_completed_successfully
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:?set a real root username}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?set a real root password}
+    volumes:
+      - mongo_data:/data/db
+      - mongo_keyfile:/etc/mongo-keyfile:ro
+    healthcheck:
+      test: ["CMD", "mongosh", "-u", "${MONGO_ROOT_USERNAME:?set a real root username}", "-p", "${MONGO_ROOT_PASSWORD:?set a real root password}", "--authenticationDatabase", "admin", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mongo-init:
+    image: mongo:7
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    restart: "no"
+    environment:
+      MONGO_APP_USERNAME: ${MONGO_APP_USERNAME:?set a real app DB username}
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:?set a real app DB password}
+    volumes:
+      - ./scripts/mongo-init.js:/mongo-init.js:ro
+    entrypoint:
+      [
+        "mongosh", "--host", "mongodb",
+        "-u", "${MONGO_ROOT_USERNAME:?set a real root username}",
+        "-p", "${MONGO_ROOT_PASSWORD:?set a real root password}",
+        "--authenticationDatabase", "admin",
+        "/mongo-init.js",
+      ]
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?set a real redis password}"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:?set a real redis password}", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  ai-service:
+    build: ../arovia-ai-service
+    environment:
+      OCR_PROVIDER: tesseract
+      EXTRACTION_PROVIDER: rule_based
+      AI_PROVIDER: ${AI_PROVIDER:-openai_compatible}
+      AI_BASE_URL: ${AI_BASE_URL:-https://integrate.api.nvidia.com/v1}
+      AI_MODEL: ${AI_MODEL:-nvidia/nemotron-3.5-lightning-30b-a3b}
+      AI_API_KEY: ${AI_API_KEY:?set AI_API_KEY to a real key from your AI provider}
+      AI_TIMEOUT_SECONDS: ${AI_TIMEOUT_SECONDS:-60}
+      INTERNAL_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:?set a real shared secret, matching the Node api/worker services}
+
+  api:
+    build: .
+    ports: ["8000:8000"]
+    depends_on:
+      mongo-init:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      MONGODB_URI: mongodb://${MONGO_APP_USERNAME:?set a real app DB username}:${MONGO_APP_PASSWORD:?set a real app DB password}@mongodb:27017/arovia?replicaSet=rs0&authSource=arovia
+      REDIS_URL: redis://:${REDIS_PASSWORD:?set a real redis password}@redis:6379
+      AI_SERVICE_URL: http://ai-service:8100
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:?set a real shared secret, matching the ai-service's INTERNAL_SERVICE_TOKEN}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set a real random value}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?set a real random value} 
+      CORS_ORIGINS: "http://localhost:5173,http://localhost:5174"
+
+  worker:
+    build: .
+    command: ["npm", "run", "worker"]
+    depends_on:
+      mongo-init:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      MONGODB_URI: mongodb://${MONGO_APP_USERNAME:?set a real app DB username}:${MONGO_APP_PASSWORD:?set a real app DB password}@mongodb:27017/arovia?replicaSet=rs0&authSource=arovia
+      REDIS_URL: redis://:${REDIS_PASSWORD:?set a real redis password}@redis:6379
+      AI_SERVICE_URL: http://ai-service:8100
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:?set a real shared secret, matching the ai-service's INTERNAL_SERVICE_TOKEN}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set a real random value}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?set a real random value}
+
+volumes:
+  mongo_data:
+  mongo_keyfile:

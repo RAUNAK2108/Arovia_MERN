@@ -1,0 +1,36 @@
+# Security-audit note (see the backend's SECURITY_REPORT.md for the full
+# pass): this file was previously pinned as fastapi==0.115.0 +
+# starlette==0.40.0, with a comment claiming 0.40.0 was within 0.115.0's
+# supported range. That was wrong — fastapi==0.115.0 actually requires
+# starlette<0.39.0,>=0.37.2, so `pip install -r requirements.txt` with
+# that combination failed outright with ResolutionImpossible. It had
+# apparently never actually been installed end-to-end in this sandbox
+# before this audit. Every pin below was re-verified by actually
+# installing this exact file into a clean venv, running `pip-audit`
+# against the real resolved set (0 known vulnerabilities as of this
+# pass), and smoke-testing the running service: imported app.main,
+# exercised /health, /triage/assess (both the 401-no-token and the
+# 200-correct-token-with-EMERGENCY-escalation paths), /chatbot/reply,
+# and a real pytesseract OCR round-trip on a generated image. All
+# passed unchanged. Still, re-run `pip install -r requirements.txt`
+# and your own test pass after pulling this change, rather than trusting
+# the pin alone — this sandbox's pip-audit result reflects one point in
+# time against OSV's database, not a permanent guarantee.
+fastapi==0.143.0
+starlette==1.7.0
+uvicorn[standard]==0.30.6
+pydantic==2.14.0
+# Bumped from 0.0.18 (several known advisories, including DoS via
+# malformed multipart bodies) to the latest audited-clean release.
+python-multipart==0.0.32
+# Bumped from 12.1.1 (several known image-parsing advisories) to the
+# latest audited-clean release. This service calls Image.open() directly
+# on attacker-supplied file bytes (OCR pipeline), so a decoder
+# vulnerability here is directly reachable from outside.
+Pillow==12.3.0
+pytesseract==0.3.13
+pdf2image==1.17.0
+httpx==0.27.2
+
+# Test-only — not needed to run the service, only to run tests/.
+pytest==9.0.3

@@ -1,0 +1,94 @@
+{
+  "nav": {
+    "home": "होम",
+    "overview": "अवलोकन",
+    "appointments": "अपॉइंटमेंट",
+    "appointmentsQueue": "अपॉइंटमेंट और कतार",
+    "nearby": "नज़दीकी देखभाल",
+    "medicines": "दवाइयाँ",
+    "reminders": "दवा रिमाइंडर",
+    "healthLog": "स्वास्थ्य लॉग बुक",
+    "prescriptions": "नुस्खे",
+    "messages": "संदेश और केयर टीम",
+    "orders": "ऑर्डर और ट्रैकिंग",
+    "cart": "दवा कार्ट",
+    "notifications": "सूचनाएं",
+    "transactions": "लेन-देन",
+    "contact": "संपर्क करें",
+    "settings": "सेटिंग्स",
+    "patients": "मरीज़",
+    "triage": "ट्रायाज",
+    "referrals": "रेफ़रल",
+    "diagnostics": "डायग्नोस्टिक्स",
+    "gapMap": "स्वास्थ्य सेवा गैप मैप",
+    "chwDashboard": "CHW डैशबोर्ड",
+    "ambulanceDispatch": "एम्बुलेंस समन्वय"
+  },
+  "header": {
+    "signIn": "साइन इन करें",
+    "joinArovia": "Arovia से जुड़ें",
+    "createAccount": "खाता बनाएं",
+    "signOut": "साइन आउट करें",
+    "language": "भाषा"
+  },
+  "auth": {
+    "welcomeBack": "वापसी पर स्वागत है",
+    "signInSubtitle": "अपने Arovia खाते में साइन इन करें।",
+    "createAccountTitle": "अपना Arovia खाता बनाएं",
+    "createAccountSubtitle": "एक सुरक्षित मरीज़ खाते से शुरुआत करें।",
+    "email": "ईमेल पता",
+    "password": "पासवर्ड",
+    "fullName": "पूरा नाम",
+    "phone": "फ़ोन नंबर",
+    "newToArovia": "Arovia पर नए हैं?",
+    "alreadyHaveAccount": "पहले से खाता है?"
+  },
+  "settings": {
+    "languageTitle": "भाषा",
+    "languageDescription": "इंटरफ़ेस की भाषा चुनें।"
+  },
+  "common": {
+    "loading": "लोड हो रहा है…",
+    "signInToView": "देखने के लिए साइन इन करें",
+    "viewAll": "सभी देखें"
+  },
+  "dashboard": {
+    "patientGreeting": "आपको देखकर अच्छा लगा, {{name}}।",
+    "patientSubtitle": "आपकी अपॉइंटमेंट, दवाइयाँ, रिकॉर्ड और नज़दीकी देखभाल — एक ही जगह पर जुड़े हुए।",
+    "quickCareTitle": "आज आपको क्या चाहिए?",
+    "bookAppointment": "अपॉइंटमेंट बुक करें",
+    "findNearbyCare": "नज़दीकी देखभाल खोजें",
+    "orderMedicines": "दवाइयाँ ऑर्डर करें",
+    "medicineReminders": "दवा रिमाइंडर",
+    "healthProfile": "स्वास्थ्य प्रोफ़ाइल",
+    "status": "स्थिति",
+    "bloodGroup": "ब्लड ग्रुप",
+    "allergies": "एलर्जी",
+    "noneRecorded": "कोई दर्ज नहीं"
+  },
+  "appointments": {
+    "title": "डॉक्टर की अपॉइंटमेंट बुक करें।",
+    "patientSubtitle": "एक सुविधा, यदि आपके मन में कोई डॉक्टर है, और आपके लिए सही समय चुनें।",
+    "staffSubtitle": "अपनी सुविधा में किसी मरीज़ के लिए अपॉइंटमेंट बुक करें।",
+    "startBooking": "बुकिंग शुरू करें",
+    "yourUpcoming": "आपकी आगामी अपॉइंटमेंट",
+    "facilityUpcoming": "आपकी सुविधा में आगामी अपॉइंटमेंट",
+    "noneYet": "अभी तक कोई आगामी अपॉइंटमेंट नहीं।",
+    "connectedFacilities": "जुड़ी हुई सुविधाएं",
+    "doctorQueueTitle": "आपकी अपॉइंटमेंट कतार।",
+    "doctorQueueSubtitle": "डॉक्टर अपनी खुद की अपॉइंटमेंट बुक नहीं करते — यहाँ आपकी आगामी और चल रही परामर्श दिखाई देंगी, हर एक के लिए अगला कदम के साथ।",
+    "todayUpcoming": "आज और आगामी",
+    "noQueueYet": "अभी तक आपकी अनुसूची में कोई अपॉइंटमेंट नहीं है।"
+  },
+  "prescriptions": {
+    "title": "एक नुस्खा स्कैन करें।",
+    "subtitle": "कागज़ के नुस्खे की फोटो लें या स्कैन अपलोड करें — Arovia इसे अपने आप पढ़ लेता है और आपकी देखभाल टीम इसे आपके रिकॉर्ड में जोड़ने से पहले पुष्टि करती है।",
+    "addTitle": "नुस्खा जोड़ें",
+    "addHint": "JPG, PNG या PDF, 10MB तक। हस्तलिखित नुस्खों के साथ भी काम करता है।",
+    "uploadFile": "फ़ाइल अपलोड करें",
+    "uploading": "अपलोड हो रहा है…",
+    "useCamera": "कैमरा इस्तेमाल करें",
+    "yourPrescriptions": "आपके नुस्खे",
+    "noneYet": "अभी तक कोई नुस्खा अपलोड नहीं किया गया। शुरू करने के लिए ऊपर एक जोड़ें।"
+  }
+}

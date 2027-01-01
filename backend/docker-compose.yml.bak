@@ -1,0 +1,126 @@
+version: '3.8'
+
+# Real MongoDB here runs as a single-node REPLICA SET, not a standalone
+# instance — checkout's multi-document transaction (orderService.js)
+# requires it; a standalone mongod will make checkout fail with a clear
+# "Transaction numbers are only allowed on a replica set" error.
+services:
+  mongodb:
+    image: mongo:7
+    command: ["--replSet", "rs0", "--bind_ip_all"]
+    # Root credentials are used ONLY by mongo-init, once, to bootstrap the
+    # replica set and create a least-privilege application user below.
+    # api/worker never see these — they connect with the narrower
+    # arovia_app user instead. No fallback default: same reasoning as the
+    # JWT secrets below, a baked-in default here would be a real
+    # credential shipped in source control.
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:?set a real root username}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?set a real root password}
+    # Not published to the host. api/worker/mongo-init reach it over the
+    # compose-internal network by service name ("mongodb:27017") — they
+    # don't need a host port mapping, and publishing 27017 would mean
+    # anything that can reach this host's network could attempt to
+    # authenticate against it directly. Uncomment only for local
+    # debugging with a host-side mongosh/Compass, and never in a real
+    # deployment.
+    # ports: ["27017:27017"]
+    volumes: ["mongo_data:/data/db"]
+    healthcheck:
+      test: ["CMD", "mongosh", "-u", "${MONGO_ROOT_USERNAME:?set a real root username}", "-p", "${MONGO_ROOT_PASSWORD:?set a real root password}", "--authenticationDatabase", "admin", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # One-shot: initializes the replica set, then creates a least-privilege
+  # application DB user (readWrite on "arovia" only — never the root
+  # credentials), then exits. See scripts/mongo-init.js.
+  mongo-init:
+    image: mongo:7
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    restart: "no"
+    environment:
+      MONGO_APP_USERNAME: ${MONGO_APP_USERNAME:?set a real app DB username}
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:?set a real app DB password}
+    volumes:
+      - ./scripts/mongo-init.js:/mongo-init.js:ro
+    entrypoint:
+      [
+        "mongosh", "--host", "mongodb",
+        "-u", "${MONGO_ROOT_USERNAME:?set a real root username}",
+        "-p", "${MONGO_ROOT_PASSWORD:?set a real root password}",
+        "--authenticationDatabase", "admin",
+        "/mongo-init.js",
+      ]
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?set a real redis password}"]
+    # Not published to the host — same reasoning as mongodb above: only
+    # api/worker need it, over the internal compose network.
+    # ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:?set a real redis password}", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  ai-service:
+    build: ../arovia-ai-service
+    # Not published to the host. This service is deliberately internal —
+    # it must only be reachable from the Node api/worker containers over
+    # the compose network ("ai-service:8100"), never from outside the
+    # Docker network, per the architecture's internal-token-auth design.
+    # Uncomment only for local debugging and never in a real deployment.
+    # ports: ["8100:8100"]
+    environment:
+      OCR_PROVIDER: tesseract
+      EXTRACTION_PROVIDER: rule_based
+      AI_PROVIDER: mock
+      # No fallback default — a baked-in default here would be a real
+      # secret shipped in source control. Same requirement as the JWT
+      # secrets below: the operator must supply a real value.
+      INTERNAL_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:?set a real shared secret, matching the Node api/worker services}
+
+  api:
+    build: .
+    ports: ["8000:8000"]
+    depends_on:
+      mongo-init:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      # Connects as the least-privilege arovia_app user created by
+      # mongo-init (readWrite on "arovia" only), authenticated against
+      # that same database — never the root credentials above.
+      MONGODB_URI: mongodb://${MONGO_APP_USERNAME:?set a real app DB username}:${MONGO_APP_PASSWORD:?set a real app DB password}@mongodb:27017/arovia?replicaSet=rs0&authSource=arovia
+      REDIS_URL: redis://:${REDIS_PASSWORD:?set a real redis password}@redis:6379
+      AI_SERVICE_URL: http://ai-service:8100
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:?set a real shared secret, matching the ai-service's INTERNAL_SERVICE_TOKEN}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set a real random value}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?set a real random value}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+
+  worker:
+    build: .
+    command: ["npm", "run", "worker"]
+    depends_on:
+      mongo-init:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      MONGODB_URI: mongodb://${MONGO_APP_USERNAME:?set a real app DB username}:${MONGO_APP_PASSWORD:?set a real app DB password}@mongodb:27017/arovia?replicaSet=rs0&authSource=arovia
+      REDIS_URL: redis://:${REDIS_PASSWORD:?set a real redis password}@redis:6379
+      AI_SERVICE_URL: http://ai-service:8100
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:?set a real shared secret, matching the ai-service's INTERNAL_SERVICE_TOKEN}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set a real random value}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?set a real random value}
+
+volumes:
+  mongo_data:

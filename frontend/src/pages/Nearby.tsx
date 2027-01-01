@@ -1,0 +1,30 @@
+import {useEffect,useMemo,useState} from 'react';
+import {useQuery} from '@tanstack/react-query';
+import {MapPin,Search,Building2,Navigation,LocateFixed,Hospital,ExternalLink,LoaderCircle,Globe2} from 'lucide-react';
+import {api} from '../lib/api';
+
+type Position={lat:number;lon:number};
+function safeWebsite(value:any){
+  if(typeof value!=='string'||!value.trim()) return null;
+  const raw=value.trim();
+  const url=/^https?:\/\//i.test(raw)?raw:`https://${raw}`;
+  try{const u=new URL(url); if(!['http:','https:'].includes(u.protocol)) return null; return u.toString()}catch{return null}
+}
+function mapLink(f:any){
+  const lat=Number(f.latitude),lon=Number(f.longitude);
+  if(Number.isFinite(lat)&&Number.isFinite(lon)) return `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=17/${lat}/${lon}`;
+  return `https://www.openstreetmap.org/search?query=${encodeURIComponent(f.name||'healthcare facility')}`;
+}
+export default function Nearby(){
+ const [position,setPosition]=useState<Position|null>(null),[locating,setLocating]=useState(false),[query,setQuery]=useState(''),[locationError,setLocationError]=useState('');
+ const q=useQuery({queryKey:['nearby',position?.lat,position?.lon],queryFn:()=>api.nearbyFacilities(position!.lat,position!.lon),enabled:!!position,staleTime:120000});
+ const directory=useQuery({queryKey:['facilities'],queryFn:api.facilities,staleTime:120000});
+ const locate=()=>{if(!navigator.geolocation){setLocationError('Location is not supported by this browser.');return}setLocating(true);setLocationError('');navigator.geolocation.getCurrentPosition(p=>{setPosition({lat:p.coords.latitude,lon:p.coords.longitude});setLocating(false)},()=>{setLocationError('Location permission was denied. You can still browse the Arovia facility directory.');setLocating(false)},{enableHighAccuracy:true,timeout:10000,maximumAge:300000})};
+ useEffect(()=>{locate()},[]);
+ const liveItems=q.data?.items||[];const directoryItems=directory.data?.items||[];const items=position?(liveItems.length?liveItems:directoryItems):directoryItems;const usingDirectory=position&&!liveItems.length;
+ const filtered=useMemo(()=>items.filter((f:any)=>!query||`${f.name} ${f.address||''} ${f.facility_type||''}`.toLowerCase().includes(query.toLowerCase())),[items,query]);
+ const mapUrl=position?`https://www.openstreetmap.org/export/embed.html?bbox=${position.lon-0.06}%2C${position.lat-0.045}%2C${position.lon+0.06}%2C${position.lat+0.045}&layer=mapnik&marker=${position.lat}%2C${position.lon}`:'';
+ return <div className="page nearby-page"><div className="page-hero nearby-hero"><div><span className="section-kicker">NEARBY CARE • LIVE LOCATION</span><h1>Find the closest care, <em>when it matters.</em></h1><p>Use your location to discover nearby hospitals and clinics from OpenStreetMap, then open their map pin or official website when one is published.</p></div><button className="primary-btn location-cta" onClick={locate} disabled={locating}>{locating?<LoaderCircle className="spin" size={17}/>:<LocateFixed size={17}/>} {locating?'Locating…':'Use my location'}</button></div>
+ {locationError&&<div className="inline-alert"><MapPin size={17}/><span>{locationError}</span></div>}
+ <div className="nearby-grid"><div className="map-card live-map-card"><div className="map-toolbar"><div><Search size={17}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search hospital, clinic or facility"/></div><button onClick={locate}><Navigation size={16}/> Locate me</button></div><div className="map-stage">{position?<iframe title="Nearby healthcare map" src={mapUrl} loading="lazy" referrerPolicy="no-referrer-when-downgrade"/>:<div className="map-placeholder"><div className="map-ring"><MapPin/></div><strong>Turn on location to see nearby care</strong><span>We'll show hospitals and clinics around you.</span><button className="secondary-btn small" onClick={locate}>Enable location</button></div>}{position&&<div className="map-live-pill"><span className="pulse"/> Live location • {position.lat.toFixed(3)}, {position.lon.toFixed(3)}</div>}</div><div className="map-footer"><span><Hospital size={15}/> OpenStreetMap healthcare discovery</span>{position&&<a href={`https://www.openstreetmap.org/?mlat=${position.lat}&mlon=${position.lon}#map=14/${position.lat}/${position.lon}`} target="_blank" rel="noreferrer">Open full map <ExternalLink size={13}/></a>}</div></div>
+ <aside className="facility-list premium-list"><div className="panel-head"><div><h2>{position&&liveItems.length?'Nearby hospitals & clinics':'Arovia facilities'}</h2><small>{position&&liveItems.length?'Sorted by distance from you':'Connected demo/public-care directory'}</small></div><span>{q.isLoading||directory.isLoading?'…':(position&&liveItems.length?q.data?.total:directory.data?.total)??0}</span></div>{(q.isLoading&&position&&directoryItems.length===0)||directory.isLoading?[1,2,3].map(i=><div className="facility-skeleton" key={i}/>):filtered.length?filtered.map((f:any)=>{const site=safeWebsite(f.website);return <div className="facility-row animated-row" key={f.id}><div className="row-icon"><Building2/></div><div className="facility-main"><a className="facility-name-link" href={mapLink(f)} target="_blank" rel="noopener noreferrer">{f.name}</a><span>{String(f.facility_type||'healthcare').replaceAll('_',' ')}</span><small>{f.address||f.district||'Healthcare facility'}</small><div className="facility-links"><a className="facility-map-link" href={mapLink(f)} target="_blank" rel="noopener noreferrer"><MapPin size={13}/> View on map <ExternalLink size={12}/></a>{site&&<a className="facility-site-link" href={site} target="_blank" rel="noopener noreferrer"><Globe2 size={13}/> Official website <ExternalLink size={12}/></a>}</div></div><div className="facility-distance">{f.distance_km!=null?`${f.distance_km} km`:''}<MapPin size={15}/></div></div>}) :<div className="empty"><Hospital/><h3>No nearby facilities found</h3><p>{usingDirectory?'Live map data returned no facilities, so the connected Arovia demo directory is shown instead.':'Try a larger area or browse the Arovia directory.'}</p></div>}</aside></div></div>}

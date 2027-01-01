@@ -1,0 +1,94 @@
+{
+  "nav": {
+    "home": "Home",
+    "overview": "Overview",
+    "appointments": "Appointments",
+    "appointmentsQueue": "Appointments & Queue",
+    "nearby": "Nearby Care",
+    "medicines": "Medicines",
+    "reminders": "Medicine Reminder",
+    "healthLog": "Health Log Book",
+    "prescriptions": "Prescriptions",
+    "messages": "Messages & Care Team",
+    "orders": "Orders & Tracking",
+    "cart": "Medicine Cart",
+    "notifications": "Notifications",
+    "transactions": "Transactions",
+    "contact": "Contact Us",
+    "settings": "Settings",
+    "patients": "Patients",
+    "triage": "Triage",
+    "referrals": "Referrals",
+    "diagnostics": "Diagnostics",
+    "gapMap": "Healthcare Gap Map",
+    "chwDashboard": "CHW Dashboard",
+    "ambulanceDispatch": "Ambulance dispatch"
+  },
+  "header": {
+    "signIn": "Sign in",
+    "joinArovia": "Join Arovia",
+    "createAccount": "Create account",
+    "signOut": "Sign out",
+    "language": "Language"
+  },
+  "auth": {
+    "welcomeBack": "Welcome back",
+    "signInSubtitle": "Sign in to your Arovia account.",
+    "createAccountTitle": "Create your Arovia account",
+    "createAccountSubtitle": "Start with a secure patient account.",
+    "email": "Email address",
+    "password": "Password",
+    "fullName": "Full name",
+    "phone": "Phone number",
+    "newToArovia": "New to Arovia?",
+    "alreadyHaveAccount": "Already have an account?"
+  },
+  "settings": {
+    "languageTitle": "Language",
+    "languageDescription": "Choose the interface language."
+  },
+  "common": {
+    "loading": "Loading…",
+    "signInToView": "Sign in to view",
+    "viewAll": "View all"
+  },
+  "dashboard": {
+    "patientGreeting": "Good to see you, {{name}}.",
+    "patientSubtitle": "Your appointments, medicines, records and nearby care — connected in one place.",
+    "quickCareTitle": "What do you need today?",
+    "bookAppointment": "Book appointment",
+    "findNearbyCare": "Find nearby care",
+    "orderMedicines": "Order medicines",
+    "medicineReminders": "Medicine reminders",
+    "healthProfile": "Health profile",
+    "status": "Status",
+    "bloodGroup": "Blood group",
+    "allergies": "Allergies",
+    "noneRecorded": "None recorded"
+  },
+  "appointments": {
+    "title": "Book a doctor's appointment.",
+    "patientSubtitle": "Pick a facility, a doctor if you have one in mind, and a time that works for you.",
+    "staffSubtitle": "Book an appointment for a patient at your facility.",
+    "startBooking": "Start booking",
+    "yourUpcoming": "Your upcoming appointments",
+    "facilityUpcoming": "Upcoming appointments at your facility",
+    "noneYet": "No upcoming appointments yet.",
+    "connectedFacilities": "Connected facilities",
+    "doctorQueueTitle": "Your appointment queue.",
+    "doctorQueueSubtitle": "Doctors don't book their own appointments — this is where your upcoming and in-progress consultations show up, with the next action for each one.",
+    "todayUpcoming": "Today & upcoming",
+    "noQueueYet": "No appointments on your schedule yet."
+  },
+  "prescriptions": {
+    "title": "Scan a prescription.",
+    "subtitle": "Take a photo or upload a scan of a paper prescription — Arovia reads it automatically and your care team confirms it before it's added to your record.",
+    "addTitle": "Add a prescription",
+    "addHint": "JPG, PNG or PDF, up to 10MB. Works even with handwritten prescriptions.",
+    "uploadFile": "Upload a file",
+    "uploading": "Uploading…",
+    "useCamera": "Use camera",
+    "yourPrescriptions": "Your prescriptions",
+    "noneYet": "No prescriptions uploaded yet. Add one above to get started."
+  }
+}
